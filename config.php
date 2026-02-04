@@ -32,9 +32,10 @@ define('DB_NAME', 'attendance_system');
 define('DB_PORT', 3306);
 
 // APPLICATION CONSTANTS
-define('APP_NAME', 'Attendance & Payroll System');
+define('APP_NAME', 'Spacemount WorkHub');
 define('APP_VERSION', '1.0.0');
-define('APP_URL', 'https://' . $_SERVER['HTTP_HOST']);
+$http_host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+define('APP_URL', 'https://' . $http_host);
 define('UPLOAD_DIR', __DIR__ . '/uploads');
 define('UPLOAD_URL', '/uploads');
 define('MAX_UPLOAD_SIZE', 5 * 1024 * 1024); // 5MB

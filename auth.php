@@ -34,7 +34,7 @@ function get_user_role() {
 /**
  * Get current logged-in user details
  */
-function get_current_user($db) {
+function get_logged_user($db) {
     if (!is_logged_in()) {
         return null;
     }

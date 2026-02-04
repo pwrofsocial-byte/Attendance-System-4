@@ -104,7 +104,7 @@ if (!is_logged_in()) {
         // ============================================================
         elseif ($route === 'dashboard' || $route === ''):
             require_login();
-            $current_user = get_current_user($db);
+            $current_user = get_logged_user($db);
             $today = date('Y-m-d');
             $today_attendance = get_today_attendance($db, get_user_id());
             $has_leave = has_approved_leave_today($db, get_user_id());
@@ -287,7 +287,7 @@ if (!is_logged_in()) {
         // ============================================================
         elseif ($route === 'attendance'):
             require_login();
-            $current_user = get_current_user($db);
+            $current_user = get_logged_user($db);
         ?>
             <div class="page-container">
                 <header class="app-header">
@@ -309,7 +309,8 @@ if (!is_logged_in()) {
                         ORDER BY punch_in_time DESC
                     ");
                     $like_pattern = $current_date . '%';
-                    $stmt->bind_param("is", $user_id = get_user_id(), $like_pattern);
+                    $user_id = get_user_id();
+                    $stmt->bind_param("is", $user_id, $like_pattern);
                     $stmt->execute();
                     $result = $stmt->get_result();
                     $records = $result->fetch_all(MYSQLI_ASSOC);
@@ -415,7 +416,8 @@ if (!is_logged_in()) {
                             ORDER BY leave_date DESC
                             LIMIT 20
                         ");
-                        $stmt->bind_param("i", $user_id = get_user_id());
+                        $user_id = get_user_id();
+                        $stmt->bind_param("i", $user_id);
                         $stmt->execute();
                         $leaves = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         ?>
@@ -495,7 +497,8 @@ if (!is_logged_in()) {
                             ORDER BY expense_date DESC
                             LIMIT 50
                         ");
-                        $stmt->bind_param("i", $user_id = get_user_id());
+                        $user_id = get_user_id();
+                        $stmt->bind_param("i", $user_id);
                         $stmt->execute();
                         $expenses = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         ?>
@@ -785,7 +788,8 @@ if (!is_logged_in()) {
                             WHERE l.status = ?
                             ORDER BY l.applied_at DESC
                         ");
-                        $stmt->bind_param("s", $status = STATUS_PENDING);
+                        $status = STATUS_PENDING;
+                        $stmt->bind_param("s", $status);
                         $stmt->execute();
                         $pending_leaves = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         ?>
@@ -816,7 +820,8 @@ if (!is_logged_in()) {
                             WHERE e.status = ?
                             ORDER BY e.created_at DESC
                         ");
-                        $stmt->bind_param("s", $status = STATUS_PENDING);
+                        $status = STATUS_PENDING;
+                        $stmt->bind_param("s", $status);
                         $stmt->execute();
                         $pending_expenses = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         ?>
@@ -855,7 +860,8 @@ if (!is_logged_in()) {
                             WHERE u.role != ?
                             ORDER BY u.name
                         ");
-                        $stmt->bind_param("ss", $today, $role = ROLE_ADMIN);
+                        $role = ROLE_ADMIN;
+                        $stmt->bind_param("ss", $today, $role);
                         $stmt->execute();
                         $team_attendance = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         ?>

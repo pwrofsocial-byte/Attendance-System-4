@@ -169,7 +169,9 @@ function convert_to_site_visit($db, $user_id, $latitude, $longitude, $photo_path
         SET slot = ?, site_visit_time = ?, site_visit_latitude = ?, site_visit_longitude = ?, site_visit_photo = ?
         WHERE id = ?
     ");
-    $stmt->bind_param("ssddsi", $slot = SLOT_SITE_VISIT, $conversion_time, $latitude, $longitude, $photo_path, $today_attendance['id']);
+    $slot = SLOT_SITE_VISIT;
+    $attendance_id = $today_attendance['id'];
+    $stmt->bind_param("ssddsi", $slot, $conversion_time, $latitude, $longitude, $photo_path, $attendance_id);
 
     if ($stmt->execute()) {
         log_action($db, $user_id, 'SITE_VISIT_CONVERT', "Converted to site visit", $today_attendance['id']);
@@ -352,7 +354,8 @@ function has_approved_leave_today($db, $user_id) {
         WHERE user_id = ? AND leave_date = ? AND status = ?
         LIMIT 1
     ");
-    $stmt->bind_param("iss", $user_id, $today, $status = STATUS_APPROVED);
+    $status = STATUS_APPROVED;
+    $stmt->bind_param("iss", $user_id, $today, $status);
     $stmt->execute();
     $result = $stmt->get_result();
 
@@ -371,7 +374,8 @@ function get_user_leaves_for_month($db, $user_id, $year, $month) {
         WHERE user_id = ? AND leave_date BETWEEN ? AND ? AND status = ?
         ORDER BY leave_date
     ");
-    $stmt->bind_param("isss", $user_id, $start_date, $end_date, $status = STATUS_APPROVED);
+    $status = STATUS_APPROVED;
+    $stmt->bind_param("isss", $user_id, $start_date, $end_date, $status);
     $stmt->execute();
 
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -421,7 +425,8 @@ function get_approved_expenses_for_month($db, $user_id, $year, $month) {
         SELECT SUM(amount) as total FROM expenses
         WHERE user_id = ? AND expense_date BETWEEN ? AND ? AND status = ?
     ");
-    $stmt->bind_param("isss", $user_id, $start_date, $end_date, $status = STATUS_APPROVED);
+    $status = STATUS_APPROVED;
+    $stmt->bind_param("isss", $user_id, $start_date, $end_date, $status);
     $stmt->execute();
 
     $result = $stmt->get_result()->fetch_assoc();
@@ -488,9 +493,22 @@ function get_monthly_attendance_summary($db, $user_id, $year, $month) {
  */
 
 /**
+ * Check if notifications table exists
+ */
+function notifications_table_exists($db) {
+    $result = $db->query("SHOW TABLES LIKE 'notifications'");
+    return $result && $result->num_rows > 0;
+}
+
+/**
  * Create a notification for a user
  */
 function create_notification($db, $user_id, $type, $title, $message, $link = null) {
+    // Check if table exists
+    if (!notifications_table_exists($db)) {
+        return ['success' => false, 'message' => 'Notifications feature not available'];
+    }
+
     $created_at = get_server_time_string();
 
     $stmt = $db->prepare("
@@ -513,6 +531,11 @@ function create_notification($db, $user_id, $type, $title, $message, $link = nul
  * Get user notifications
  */
 function get_user_notifications($db, $user_id, $limit = 20, $unread_only = false) {
+    // Check if table exists
+    if (!notifications_table_exists($db)) {
+        return [];
+    }
+
     if ($unread_only) {
         $stmt = $db->prepare("
             SELECT * FROM notifications
@@ -539,6 +562,11 @@ function get_user_notifications($db, $user_id, $limit = 20, $unread_only = false
  * Get unread notification count
  */
 function get_unread_notification_count($db, $user_id) {
+    // Check if table exists
+    if (!notifications_table_exists($db)) {
+        return 0;
+    }
+
     $stmt = $db->prepare("
         SELECT COUNT(*) as count FROM notifications
         WHERE user_id = ? AND is_read = 0
@@ -582,9 +610,22 @@ function mark_all_notifications_read($db, $user_id) {
  */
 
 /**
+ * Check if company_contacts table exists
+ */
+function contacts_table_exists($db) {
+    $result = $db->query("SHOW TABLES LIKE 'company_contacts'");
+    return $result && $result->num_rows > 0;
+}
+
+/**
  * Add a contact
  */
 function add_contact($db, $name, $role, $phone, $email, $created_by) {
+    // Check if table exists
+    if (!contacts_table_exists($db)) {
+        return ['success' => false, 'message' => 'Contact feature not available'];
+    }
+
     $created_at = get_server_time_string();
 
     $stmt = $db->prepare("
@@ -653,6 +694,11 @@ function delete_contact($db, $contact_id, $deleted_by) {
  * Get all active contacts
  */
 function get_all_contacts($db, $include_inactive = false) {
+    // Check if table exists
+    if (!contacts_table_exists($db)) {
+        return [];
+    }
+
     if ($include_inactive) {
         $stmt = $db->prepare("
             SELECT * FROM company_contacts
@@ -788,7 +834,8 @@ function calculate_monthly_salary($db, $user_id, $year, $month) {
             SELECT COUNT(*) as leave_count FROM leaves
             WHERE user_id = ? AND leave_date BETWEEN ? AND ? AND status = ?
         ");
-        $stmt->bind_param("iss", $user_id, $start_date, $end_date, $status = STATUS_APPROVED);
+        $status = STATUS_APPROVED;
+        $stmt->bind_param("isss", $user_id, $start_date, $end_date, $status);
         $stmt->execute();
         $leave_data = $stmt->get_result()->fetch_assoc();
         $leave_salary = $leave_data['leave_count'] * $per_day_salary;
